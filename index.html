@@ -145,7 +145,6 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 
-/* ---------- nomes e correspondência (mesma lógica do script original) ---------- */
 const soLetras = t => String(t).toLowerCase().replace(/[^a-z0-9]/g, '');
 function chaveArquivo(nome) {
   let n = nome.replace(/\.pdf$/i, '').replace(/\s*\(\d+\)\s*$/, '').replace(/^certificate[_\s-]*\d+[_\s-]*/i, '');
@@ -169,15 +168,22 @@ function acharPdf(nome) {
 }
 function rematch() { S.rows.forEach(r => { if (!r.manual) { const m = acharPdf(r.nome); r.pdf = m[0]; r.tipo = m[1]; } }); }
 
-/* ---------- histórico de envios ---------- */
 const histKey = r => r.email.toLowerCase() + '|' + (S.pdfs[r.pdf] ? S.pdfs[r.pdf].file.name : '');
 const sentBefore = r => r.pdf >= 0 && !!LS.get('sent', {})[histKey(r)];
 function markSent(r) { const h = LS.get('sent', {}); h[histKey(r)] = new Date().toISOString(); LS.set('sent', h); }
 
-/* ---------- planilha ---------- */
 const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 async function lerPlanilha(file) {
-  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+  const buf = await file.arrayBuffer();
+  let wb;
+  if (/\.(csv|tsv|txt)$/i.test(file.name)) {
+    let txt;
+    try { txt = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+    catch (e) { txt = new TextDecoder('windows-1252').decode(buf); }
+    wb = XLSX.read(txt.replace(/^\uFEFF/, ''), { type: 'string' });
+  } else {
+    wb = XLSX.read(buf, { type: 'array' });
+  }
   const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: false });
   if (!rows.length) return [];
   let iNome = 0, iMail = 1, start = 0;
@@ -191,7 +197,6 @@ async function lerPlanilha(file) {
     .filter(r => r.nome || r.email);
 }
 
-/* ---------- tabela ---------- */
 function situacao(r) {
   if (r.status) return [r.status, r.cls];
   if (!validEmail(r.email)) return ['E-mail inválido', 'b-err'];
@@ -236,7 +241,6 @@ function resumo() {
   $('#btnTest').disabled = S.busy || !c.pronto;
 }
 
-/* ---------- entrada de arquivos ---------- */
 $('#fSheet').addEventListener('change', async e => {
   const f = e.target.files[0];
   if (!f) return;
@@ -262,7 +266,6 @@ $('#tbody').addEventListener('change', e => {
   atualizaLinha(+e.target.dataset.i); resumo();
 });
 
-/* ---------- login Google ---------- */
 function setAuthUI() {
   const ok = S.token && Date.now() < S.exp;
   $('#auth').className = 'hint' + (ok ? ' ok' : '');
@@ -293,7 +296,6 @@ $('#btnAuth').addEventListener('click', () => {
   getToken(true).catch(e => { $('#auth').className = 'hint'; $('#auth').textContent = e.message; });
 });
 
-/* ---------- montar e enviar e-mail ---------- */
 function b64(bytes) {
   let s = '';
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
@@ -398,7 +400,6 @@ $('#clearHist').addEventListener('click', () => {
   }
 });
 
-/* ---------- preferências salvas ---------- */
 ['cid', 'assunto', 'corpo', 'reply'].forEach(id => {
   const el = $('#' + id), v = LS.get('cfg_' + id, null);
   if (v !== null) el.value = v;
