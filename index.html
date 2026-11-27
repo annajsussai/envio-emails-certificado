@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Envio de certificados</title>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{--bg:#f4f1f9;--surface:#fff;--ink:#241a33;--mute:#6a5f7a;--line:#ddd5e8;--accent:#6a3fb5;--ok:#1b7a57;--warn:#9a5b00;--err:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}
+.lead{color:var(--mute);margin:0 0 28px;max-width:60ch}
+section{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px 22px;margin-bottom:16px}
+h2{font-size:18px;margin:0 0 4px;display:flex;gap:10px;align-items:center}
+h2 b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-size:14px}
+.hint{color:var(--mute);font-size:14px;margin:0 0 12px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input[type=text],input[type=email],textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:6px;font:inherit;color:inherit;background:#fff}
+textarea{min-height:130px;resize:vertical}
+button,.btn{font:inherit;font-weight:600;padding:10px 16px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;display:inline-block}
+button.ghost,.btn.ghost{background:#fff;color:var(--accent)}
+button.danger{background:var(--err);border-color:var(--err)}
+button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid #b79ae6;outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1;min-width:220px}
+input[type=file]{display:none}
+.file-note{color:var(--mute);font-size:14px}
+.file-note strong{color:var(--ink)}
+details{margin-top:12px;font-size:14px;color:var(--mute)}
+summary{cursor:pointer;color:var(--accent);font-weight:600}
+details ol{margin:8px 0 0;padding-left:20px}
+code{background:#efe9f7;padding:1px 5px;border-radius:4px;font-size:13px}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:13px;font-weight:600;background:#efe9f7;color:var(--mute)}
+.b-ok{background:#e1f3ea;color:var(--ok)}.b-warn{background:#fdf0d8;color:var(--warn)}.b-err{background:#fbe4e2;color:var(--err)}.b-info{background:#ece4f8;color:var(--accent)}
+.summary{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{background:#f8f5fc;font-size:13px;color:var(--mute)}
+tr:last-child td{border-bottom:0}
+select{max-width:260px;width:100%;padding:6px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:13px;background:#fff}
+.bar{height:10px;background:#e9e1f3;border-radius:99px;overflow:hidden;margin:14px 0 4px;display:none}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .2s}
+#auth.ok{color:var(--ok);font-weight:600}
+.empty{padding:22px;color:var(--mute);text-align:center}
+.foot{margin-top:18px;font-size:13px;color:var(--mute)}
+.foot a{color:var(--accent);cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<h1>Envio de certificados</h1>
+<p class="lead">Escolha a planilha e os PDFs, confira quem recebe qual arquivo e envie pelo seu Gmail. Tudo acontece no seu navegador: nenhum arquivo sobe para servidor nenhum.</p>
+
+<section>
+  <h2><b>1</b> Conectar ao Google</h2>
+  <p class="hint">O envio sai do seu Gmail. Você só precisa do Client ID uma vez; ele fica salvo neste navegador.</p>
+  <label for="cid">Client ID do Google</label>
+  <div class="row">
+    <input class="grow" type="text" id="cid" placeholder="123456-abc.apps.googleusercontent.com" autocomplete="off">
+    <button id="btnAuth">Entrar com Google</button>
+  </div>
+  <p id="auth" class="hint" style="margin-top:8px"></p>
+  <details>
+    <summary>Como conseguir o Client ID</summary>
+    <ol>
+      <li>Abra o <b>Google Cloud Console</b> e crie um projeto.</li>
+      <li>Em <b>APIs e serviços › Biblioteca</b>, ative a <b>Gmail API</b>.</li>
+      <li>Em <b>Tela de consentimento OAuth</b>, escolha “Externo”, preencha o básico e, em <b>Usuários de teste</b>, adicione o seu e-mail.</li>
+      <li>Em <b>Credenciais › Criar credenciais › ID do cliente OAuth</b>, tipo <b>Aplicativo da Web</b>.</li>
+      <li>Em <b>Origens JavaScript autorizadas</b>, coloque o endereço do seu site no GitHub Pages, por exemplo <code>https://seuusuario.github.io</code> (sem barra no final).</li>
+      <li>Copie o Client ID gerado e cole aqui.</li>
+    </ol>
+  </details>
+</section>
+
+<section>
+  <h2><b>2</b> Planilha com nomes e e-mails</h2>
+  <p class="hint">Arquivo .xlsx ou .csv com uma coluna de nome e outra de e-mail (a primeira linha pode ser o cabeçalho).</p>
+  <div class="row">
+    <label class="btn ghost" for="fSheet" style="margin:0">Escolher planilha</label>
+    <input type="file" id="fSheet" accept=".xlsx,.xls,.csv">
+    <span class="file-note" id="sheetNote">Nenhuma planilha escolhida</span>
+  </div>
+</section>
+
+<section>
+  <h2><b>3</b> PDFs dos certificados</h2>
+  <p class="hint">Pode ter o nome do gerador, como <code>certificate_01_Maria_Jos_Santos.pdf</code>. O número e o prefixo são ignorados e o arquivo é casado pelo nome da pessoa.</p>
+  <div class="row">
+    <label class="btn ghost" for="fPdf" style="margin:0">Escolher PDFs</label>
+    <input type="file" id="fPdf" accept=".pdf,application/pdf" multiple>
+    <label class="btn ghost" for="fDir" style="margin:0">Escolher uma pasta</label>
+    <input type="file" id="fDir" webkitdirectory multiple>
+    <span class="file-note" id="pdfNote">Nenhum PDF escolhido</span>
+  </div>
+</section>
+
+<section>
+  <h2><b>4</b> Mensagem</h2>
+  <label for="assunto">Assunto</label>
+  <input type="text" id="assunto" value="Seu certificado">
+  <label for="corpo">Texto do e-mail (use {nome} para inserir o nome da pessoa)</label>
+  <textarea id="corpo">Olá, {nome}!
+
+Segue em anexo o seu certificado.
+
+Obrigado pela participação!
+
+Atenciosamente,
+Equipe organizadora</textarea>
+  <label for="reply">Responder para (opcional)</label>
+  <input type="email" id="reply" placeholder="contato@exemplo.com">
+</section>
+
+<section>
+  <h2><b>5</b> Conferir e enviar</h2>
+  <p class="hint">Confira os pares antes de enviar. “Pronto” significa que o nome do PDF é igual ao da planilha. “Pronto · conferir” é um casamento aproximado: olhe o arquivo da linha. Se faltar PDF, escolha o arquivo certo na lista.</p>
+  <div class="summary" id="summary"></div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Nome</th><th>E-mail</th><th>PDF</th><th>Situação</th></tr></thead>
+    <tbody id="tbody"><tr><td colspan="4" class="empty">Escolha a planilha e os PDFs para ver a lista aqui.</td></tr></tbody>
+  </table></div>
+  <div class="bar" id="bar"><i id="barFill"></i></div>
+  <div class="row" style="margin-top:14px">
+    <button id="btnSend" disabled>Enviar certificados</button>
+    <button id="btnTest" class="ghost" disabled>Enviar um teste para mim</button>
+    <button id="btnStop" class="danger" style="display:none">Parar envio</button>
+    <span class="file-note" id="prog"></span>
+  </div>
+  <p class="foot">Quem já recebeu fica marcado neste navegador e não recebe de novo. <a id="clearHist">Limpar histórico de envios</a></p>
+</section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const S = { rows: [], pdfs: [], token: null, exp: 0, client: null, stop: false, busy: false };
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+
+/* ---------- nomes e correspondência (mesma lógica do script original) ---------- */
+const soLetras = t => String(t).toLowerCase().replace(/[^a-z0-9]/g, '');
+function chaveArquivo(nome) {
+  let n = nome.replace(/\.pdf$/i, '').replace(/\s*\(\d+\)\s*$/, '').replace(/^certificate[_\s-]*\d+[_\s-]*/i, '');
+  return soLetras(n);
+}
+function chavesNome(nome) {
+  const a = soLetras(nome);
+  const b = soLetras(String(nome).normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+  return a === b ? [a] : [a, b];
+}
+function acharPdf(nome) {
+  const chaves = chavesNome(nome).filter(Boolean);
+  if (!chaves.length) return [-1, ''];
+  const exato = S.pdfs.findIndex(p => chaves.includes(p.chave));
+  if (exato >= 0) return [exato, 'exato'];
+  const aprox = [];
+  S.pdfs.forEach((p, i) => {
+    if (chaves.some(c => p.chave.includes(c) || (p.chave.length >= 12 && c.indexOf(p.chave) === 0))) aprox.push(i);
+  });
+  return aprox.length === 1 ? [aprox[0], 'aprox'] : [-1, ''];
+}
+function rematch() { S.rows.forEach(r => { if (!r.manual) { const m = acharPdf(r.nome); r.pdf = m[0]; r.tipo = m[1]; } }); }
+
+/* ---------- histórico de envios ---------- */
+const histKey = r => r.email.toLowerCase() + '|' + (S.pdfs[r.pdf] ? S.pdfs[r.pdf].file.name : '');
+const sentBefore = r => r.pdf >= 0 && !!LS.get('sent', {})[histKey(r)];
+function markSent(r) { const h = LS.get('sent', {}); h[histKey(r)] = new Date().toISOString(); LS.set('sent', h); }
+
+/* ---------- planilha ---------- */
+const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+async function lerPlanilha(file) {
+  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: false });
+  if (!rows.length) return [];
+  let iNome = 0, iMail = 1, start = 0;
+  const head = rows[0].map(c => String(c).toLowerCase());
+  const hn = head.findIndex(c => /nome|name/.test(c));
+  const hm = head.findIndex(c => /mail/.test(c));
+  if (hn >= 0 && hm >= 0) { iNome = hn; iMail = hm; start = 1; }
+  else if (!String(rows[0][1] || '').includes('@')) start = 1;
+  return rows.slice(start)
+    .map(r => ({ nome: String(r[iNome] || '').trim(), email: String(r[iMail] || '').trim(), pdf: -1, manual: false, status: '', cls: '' }))
+    .filter(r => r.nome || r.email);
+}
+
+/* ---------- tabela ---------- */
+function situacao(r) {
+  if (r.status) return [r.status, r.cls];
+  if (!validEmail(r.email)) return ['E-mail inválido', 'b-err'];
+  if (r.pdf < 0) return ['PDF não encontrado', 'b-warn'];
+  if (sentBefore(r)) return ['Já enviado antes', 'b-info'];
+  return r.tipo === 'aprox' ? ['Pronto · conferir', 'b-warn'] : ['Pronto', 'b-ok'];
+}
+const pronto = r => validEmail(r.email) && r.pdf >= 0 && !sentBefore(r) && r.status !== 'Enviado';
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function render() {
+  const tb = $('#tbody');
+  if (!S.rows.length) {
+    tb.innerHTML = '<tr><td colspan="4" class="empty">Escolha a planilha e os PDFs para ver a lista aqui.</td></tr>';
+  } else {
+    const opts = '<option value="-1">Escolher PDF…</option>' + S.pdfs.map((p, i) => '<option value="' + i + '">' + esc(p.file.name) + '</option>').join('');
+    tb.innerHTML = S.rows.map((r, i) => {
+      const [t, c] = situacao(r);
+      return '<tr><td>' + esc(r.nome) + '</td><td>' + esc(r.email) + '</td><td><select data-i="' + i + '">' +
+        opts.replace('value="' + r.pdf + '"', 'value="' + r.pdf + '" selected') + '</select></td><td id="st' + i + '"><span class="badge ' + c + '">' + esc(t) + '</span></td></tr>';
+    }).join('');
+  }
+  resumo();
+}
+function atualizaLinha(i) {
+  const [t, c] = situacao(S.rows[i]);
+  const el = $('#st' + i);
+  if (el) el.innerHTML = '<span class="badge ' + c + '">' + esc(t) + '</span>';
+}
+function resumo() {
+  const c = { pronto: 0, sem: 0, ja: 0, inv: 0 };
+  S.rows.forEach(r => {
+    if (!validEmail(r.email)) c.inv++;
+    else if (r.pdf < 0) c.sem++;
+    else if (sentBefore(r) || r.status === 'Enviado') c.ja++;
+    else c.pronto++;
+  });
+  $('#summary').innerHTML = S.rows.length
+    ? '<span class="badge b-ok">' + c.pronto + ' prontos</span><span class="badge b-warn">' + c.sem + ' sem PDF</span><span class="badge b-info">' + c.ja + ' já enviados</span><span class="badge b-err">' + c.inv + ' e-mails inválidos</span>'
+    : '';
+  $('#btnSend').disabled = S.busy || !c.pronto;
+  $('#btnTest').disabled = S.busy || !c.pronto;
+}
+
+/* ---------- entrada de arquivos ---------- */
+$('#fSheet').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    S.rows = await lerPlanilha(f);
+    $('#sheetNote').innerHTML = '<strong>' + esc(f.name) + '</strong> · ' + S.rows.length + ' pessoas';
+    rematch(); render();
+  } catch (err) { $('#sheetNote').textContent = 'Não consegui ler essa planilha. Tente salvar como .csv ou .xlsx.'; }
+});
+function addPdfs(files) {
+  const lista = Array.from(files).filter(f => /\.pdf$/i.test(f.name));
+  S.pdfs = lista.map(f => ({ file: f, chave: chaveArquivo(f.name) }));
+  $('#pdfNote').innerHTML = lista.length ? '<strong>' + lista.length + '</strong> PDFs carregados' : 'Nenhum PDF encontrado nessa seleção';
+  S.rows.forEach(r => { r.manual = false; });
+  rematch(); render();
+}
+$('#fPdf').addEventListener('change', e => addPdfs(e.target.files));
+$('#fDir').addEventListener('change', e => addPdfs(e.target.files));
+$('#tbody').addEventListener('change', e => {
+  if (e.target.tagName !== 'SELECT') return;
+  const r = S.rows[+e.target.dataset.i];
+  r.pdf = +e.target.value; r.manual = true; r.tipo = 'manual'; r.status = '';
+  atualizaLinha(+e.target.dataset.i); resumo();
+});
+
+/* ---------- login Google ---------- */
+function setAuthUI() {
+  const ok = S.token && Date.now() < S.exp;
+  $('#auth').className = 'hint' + (ok ? ' ok' : '');
+  $('#auth').textContent = ok ? 'Conectado. Pode enviar.' : '';
+  $('#btnAuth').textContent = ok ? 'Reconectar' : 'Entrar com Google';
+}
+function getToken(force) {
+  return new Promise((res, rej) => {
+    if (!force && S.token && Date.now() < S.exp - 60000) return res(S.token);
+    const id = $('#cid').value.trim();
+    if (!id) return rej(new Error('Cole o Client ID no passo 1.'));
+    if (!window.google || !google.accounts) return rej(new Error('O login do Google ainda não carregou. Aguarde um instante e tente de novo.'));
+    S.client = google.accounts.oauth2.initTokenClient({
+      client_id: id,
+      scope: 'https://www.googleapis.com/auth/gmail.send',
+      callback: r => {
+        if (r.error) return rej(new Error('Login recusado: ' + r.error));
+        S.token = r.access_token; S.exp = Date.now() + r.expires_in * 1000;
+        setAuthUI(); res(S.token);
+      },
+      error_callback: e => rej(new Error('A janela de login foi fechada ou bloqueada (' + (e.type || 'erro') + ').'))
+    });
+    S.client.requestAccessToken({ prompt: S.token ? '' : 'consent' });
+  });
+}
+$('#btnAuth').addEventListener('click', () => {
+  LS.set('cid', $('#cid').value.trim());
+  getToken(true).catch(e => { $('#auth').className = 'hint'; $('#auth').textContent = e.message; });
+});
+
+/* ---------- montar e enviar e-mail ---------- */
+function b64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+const utf = t => b64(new TextEncoder().encode(t));
+const wrap = s => s.replace(/.{1,76}/g, '$&\r\n');
+async function montar(para, nome, file) {
+  const pdf = new Uint8Array(await file.arrayBuffer());
+  const corpo = $('#corpo').value.replace(/\{nome\}/g, nome);
+  const reply = $('#reply').value.trim();
+  const enc = '=?UTF-8?B?' + utf(file.name) + '?=';
+  const msg = [
+    'To: ' + para,
+    'Subject: =?UTF-8?B?' + utf($('#assunto').value) + '?=',
+    reply ? 'Reply-To: ' + reply : null,
+    'MIME-Version: 1.0',
+    'Content-Type: multipart/mixed; boundary="cert_b"',
+    '',
+    '--cert_b',
+    'Content-Type: text/plain; charset=UTF-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    wrap(utf(corpo)) + '--cert_b',
+    'Content-Type: application/pdf; name="' + enc + '"',
+    'Content-Disposition: attachment; filename="' + enc + '"',
+    'Content-Transfer-Encoding: base64',
+    '',
+    wrap(b64(pdf)) + '--cert_b--'
+  ].filter(l => l !== null).join('\r\n');
+  return btoa(msg).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function enviarUm(para, nome, file) {
+  const raw = await montar(para, nome, file);
+  for (let tentativa = 0; tentativa < 2; tentativa++) {
+    const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + (await getToken()), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ raw })
+    });
+    if (res.ok) return;
+    if (res.status === 401 && tentativa === 0) { await getToken(true); continue; }
+    let m = 'Erro ' + res.status, fatal = res.status === 429;
+    try {
+      const j = await res.json(); m = j.error.message || m;
+      if (/rate|quota|limit/i.test(m)) fatal = true;
+    } catch (e) {}
+    const err = new Error(m); err.fatal = fatal; throw err;
+  }
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function ocupado(b) {
+  S.busy = b;
+  $('#btnStop').style.display = b ? '' : 'none';
+  $('#bar').style.display = b ? 'block' : 'none';
+  resumo();
+}
+
+$('#btnSend').addEventListener('click', async () => {
+  const fila = S.rows.map((r, i) => i).filter(i => pronto(S.rows[i]));
+  if (!fila.length) return;
+  if (fila.length > 450 && !confirm('A cota diária do Gmail costuma ser de 500 e-mails (menos em contas novas). Seguir mesmo assim com ' + fila.length + '?')) return;
+  if (!confirm('Enviar ' + fila.length + ' e-mails agora?')) return;
+  try { await getToken(); } catch (e) { alert(e.message); return; }
+  S.stop = false; ocupado(true);
+  let ok = 0;
+  for (let n = 0; n < fila.length && !S.stop; n++) {
+    const r = S.rows[fila[n]];
+    $('#prog').textContent = 'Enviando ' + (n + 1) + ' de ' + fila.length + '…';
+    $('#barFill').style.width = (n / fila.length * 100) + '%';
+    try {
+      await enviarUm(r.email, r.nome, S.pdfs[r.pdf].file);
+      markSent(r); r.status = 'Enviado'; r.cls = 'b-ok'; ok++;
+    } catch (e) {
+      r.status = 'Erro: ' + e.message; r.cls = 'b-err';
+      atualizaLinha(fila[n]);
+      if (e.fatal) { alert('O Gmail pediu para parar: ' + e.message + '\nQuem já recebeu ficou marcado; continue depois.'); break; }
+    }
+    atualizaLinha(fila[n]);
+    await sleep(1000);
+  }
+  $('#barFill').style.width = '100%';
+  $('#prog').textContent = S.stop ? 'Envio interrompido. ' + ok + ' enviados.' : 'Concluído: ' + ok + ' enviados.';
+  ocupado(false);
+});
+$('#btnStop').addEventListener('click', () => { S.stop = true; $('#prog').textContent = 'Parando após o e-mail atual…'; });
+
+$('#btnTest').addEventListener('click', async () => {
+  const r = S.rows.find(pronto);
+  if (!r) return;
+  const para = (prompt('Para qual e-mail enviar o teste? (vai o certificado de ' + r.nome + ')') || '').trim();
+  if (!validEmail(para)) return;
+  try {
+    await getToken(); await enviarUm(para, r.nome, S.pdfs[r.pdf].file);
+    $('#prog').textContent = 'Teste enviado para ' + para + '. Ninguém da lista foi marcado.';
+  } catch (e) { alert(e.message); }
+});
+
+$('#clearHist').addEventListener('click', () => {
+  if (confirm('Apagar o histórico? Quem já recebeu poderá receber de novo.')) {
+    LS.set('sent', {}); S.rows.forEach(r => { r.status = ''; }); render();
+  }
+});
+
+/* ---------- preferências salvas ---------- */
+['cid', 'assunto', 'corpo', 'reply'].forEach(id => {
+  const el = $('#' + id), v = LS.get('cfg_' + id, null);
+  if (v !== null) el.value = v;
+  el.addEventListener('input', () => LS.set('cfg_' + id, el.value));
+});
+$('#cid').addEventListener('input', () => LS.set('cid', $('#cid').value));
+</script>
+</body>
+</html>
