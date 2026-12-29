@@ -16,7 +16,7 @@ Ferramenta web destinada a **automatizar o envio em massa de certificados person
 🔗 **Produção:** [annajsussai.github.io/envio-emails-certificado](https://annajsussai.github.io/envio-emails-certificado/)
 
 <div align="center">
-  <img src="./preview/preview.png" alt="Tela da ferramenta de envio de certificados" width="100%">
+  <img src="./preview/homepage.png" alt="Tela da ferramenta de envio de certificados" width="100%">
 </div>
 
 <p align="center"><em>Fluxo guiado em cinco passos: conexão com o Google, carregamento da planilha e dos PDFs, redação da mensagem e conferência antes do envio.</em></p>
