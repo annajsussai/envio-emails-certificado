@@ -11,9 +11,11 @@
   <img src="https://img.shields.io/badge/Ano-2026-006400" alt="Ano 2026">
 </div>
 
-Ferramenta web destinada a **automatizar o envio em massa de certificados personalizados**. O usuário seleciona uma planilha com nomes e e-mails, indica os arquivos PDF (gerados por qualquer ferramenta de certificados), confere o pareamento entre nome e arquivo e envia os e-mails diretamente de sua própria conta do Gmail, sem transferir arquivos para um servidor intermediário.
+<div align="center">
+  <p><a href="https://annajsussai.github.io/envio-emails-certificado/"><strong>🔗 Acesse o projeto</strong></a></p>
+</div>
 
-🔗 **Produção:** [annajsussai.github.io/envio-emails-certificado](https://annajsussai.github.io/envio-emails-certificado/)
+Ferramenta web destinada a **automatizar o envio em massa de certificados personalizados**. O usuário seleciona uma planilha com nomes e e-mails, indica os arquivos PDF (gerados por qualquer ferramenta de certificados), confere o pareamento entre nome e arquivo e envia os e-mails diretamente de sua própria conta do Gmail, sem transferir arquivos para um servidor intermediário.
 
 <div align="center">
   <img src="./preview/homepage.png" alt="Tela da ferramenta de envio de certificados" width="100%">
@@ -125,4 +127,4 @@ Consequentemente, **esses dados ficam restritos ao navegador e ao computador uti
 
 ---
 
-*Ferramenta de uso geral, criada originalmente para o envio dos certificados da 2ª Oficina Juventudes na Gestão Costeira e Marinha (MMA / GIZ TerraMar / IKI / IA-RBMA), e reutilizável para qualquer evento, curso ou workshop.*
+<p align="center"><em>Ferramenta de uso geral, criada originalmente para o envio dos certificados da 2ª Oficina Juventudes na Gestão Costeira e Marinha (MMA / GIZ TerraMar / IKI / IA-RBMA), e reutilizável para qualquer evento, curso ou workshop.</em></p>
